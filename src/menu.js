@@ -397,7 +397,7 @@ export function createMenuController({
         align: "right"
       });
       if (!enough) {
-        drawText(`Need ${status.missing} more`, 828, y + 20, {
+        drawText(`Need ${status.missing} more`, 828, y + 10, {
           font: "13px Outfit",
           color: "#b93c2f",
           align: "right"
@@ -405,9 +405,9 @@ export function createMenuController({
       }
     });
 
-    ctx.font = "17px Outfit";
+    ctx.font = "15px Outfit";
     ctx.fillStyle = "#694435";
-    wrapText(createdItem?.description ?? "A crafted shop item.", 520, 370, 320, 22);
+    wrapText(createdItem?.description ?? "A crafted shop item.", 830, 390, 380, 22);
 
     const feedbackAge = performance.now() - (gameState.menu.craftFeedbackShownAt ?? 0);
     if (gameState.menu.craftFeedback && feedbackAge < 2500) {
