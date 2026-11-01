@@ -743,7 +743,7 @@ export const worldMaps = {
         y: 5,
         name: "Elin",
         spritePath: "assets/npc/shopkeeper-sprite.png",
-        dialogue: "John left her waterproof parcel here. Please take it back to her at the crossing.",
+        dialogue: "John left his waterproof parcel here. Please take it back to him at the crossing.",
         grantsFlag: "brookParcelCollected",
         rewardMessage: "Here's John's parcel. Keep it dry on the way back."
       },
@@ -753,7 +753,7 @@ export const worldMaps = {
         name: "Brook Town Ranger",
         spritePath: "assets/npc/ranger-sprite.png",
         patrol: { axis: "x", steps: 2, intervalMs: 1200 },
-        dialogue: "John won't teach the crossing until her parcel arrives. She takes river work seriously."
+        dialogue: "John won't teach the crossing until his parcel arrives. He takes river work seriously."
       },
       {
         x: 10,
@@ -785,12 +785,12 @@ export const worldMaps = {
         x: 27,
         y: 20,
         name: "Tom",
-        spritePath: "assets/npc/redshirt-sprite.png",
+        spritePath: "assets/npc/greenshirt-sprite.png",
         patrol: { axis: "x", steps: 2, intervalMs: 1100 },
         dialogue: "You made the crossing. That means you're ready for a proper battle.",
         introDialogue: {
-          portraitPath: "assets/dialogue/red-shirt-portrait.jpg",
-          spritePath: "assets/npc/redshirt-sprite.png"
+          portraitPath: "assets/dialogue/green-shirt-portrait.jpg",
+          spritePath: "assets/npc/greenshirt-sprite.png"
         },
         battle: {
           id: "tom",
