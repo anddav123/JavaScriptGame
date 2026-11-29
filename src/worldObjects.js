@@ -118,11 +118,44 @@ export function createWorldObjectRenderer({
     ctx.ellipse(px + width / 2, py + height - 7, Math.max(14, width / 2 - 7), 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (furniture.type === "planter") {
+      drawRoundedRect(px+5,py+17,width-10,23,3,"#a17b52","#6e5035");
+      drawRoundedRect(px+8,py+12,width-16,19,3,"#66543c","#c09a68");
+      for(let i=0;i<5;i++){
+        const x=px+12+i*6,y=py+19+(i%2)*5;
+        ctx.fillStyle="#52874c";ctx.beginPath();ctx.ellipse(x,y+3,5,4,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=["#f5d45e","#e7b1dd","#fff4cf"][i%3];ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
+      }
+      return;
+    }
+    if (furniture.type === "noticeboard") {
+      for(const x of [px+9,px+width-14])drawRoundedRect(x,py+12,5,31,1,"#79583b");
+      drawRoundedRect(px+4,py+5,width-8,28,3,"#936d43","#60442e");
+      for(const [x,y] of [[10,11],[25,14]]){ctx.fillStyle="#f0dfb9";ctx.fillRect(px+x,py+y,11,13);ctx.fillStyle="#a48d6d";for(let i=0;i<3;i++)ctx.fillRect(px+x+2,py+y+3+i*3,7,1);}
+      return;
+    }
+    if (furniture.type === "crate") {
+      drawRoundedRect(px+5,py+17,23,24,2,"#a77b4b","#63462e");
+      drawRoundedRect(px+22,py+7,21,23,2,"#b58a58","#63462e");
+      ctx.strokeStyle="#765237";ctx.lineWidth=3;
+      for(const [x,y] of [[5,17],[22,7]]){ctx.beginPath();ctx.moveTo(px+x+3,py+y+3);ctx.lineTo(px+x+18,py+y+19);ctx.stroke();}
+      return;
+    }
+    if (furniture.type === "barrel") {
+      drawRoundedRect(px+10,py+10,28,32,9,"#a77b4b","#63462e");
+      for(const y of [19,33])drawRoundedRect(px+10,py+y,28,4,1,"#68665d");
+      ctx.fillStyle="#bd9865";ctx.beginPath();ctx.ellipse(px+24,py+12,13,6,0,0,Math.PI*2);ctx.fill();
+      return;
+    }
     if (furniture.type === "well") {
       const x=px+width/2,y=py+height/2;
       for(const [dy,rx,ry,color] of [[6,20,17,"#68695f"],[0,20,17,"#a8a79a"],[0,14,11,"#4e777e"],[-2,11,7,"#79a9b2"]]){
         ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y+dy,rx,ry,0,0,Math.PI*2);ctx.fill();
       }
+      ctx.strokeStyle="#77796e";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(x,y+4,19,16,0,0,Math.PI);ctx.stroke();
+      ctx.strokeStyle="#b8dce0";ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(x-2,y-2,7,3,0,Math.PI*.15,Math.PI*.85);ctx.stroke();
       ctx.strokeStyle="#77796e";ctx.lineWidth=1.5;
       for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+14*Math.cos(a),y+11*Math.sin(a));ctx.lineTo(x+20*Math.cos(a),y+17*Math.sin(a));ctx.stroke();}
       return;
