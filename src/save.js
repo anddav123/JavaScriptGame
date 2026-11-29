@@ -487,6 +487,22 @@ export function createSaveController({
     gameState.world.currentMapId = parsedSave.world.currentMapId;
     gameState.world.camp = camp;
     gameState.player = nextPlayer;
+    // Older New Town saves may occupy a newly added furnishing.
+    const furniture = currentMap().furniture ?? [];
+    const occupied = (x,y) => furniture.some(p => x >= p.x && y >= p.y &&
+      x < p.x + (p.width || 1) && y < p.y + (p.height || 1));
+    if (gameState.world.currentMapId === "sunmeadowEast" && occupied(nextPlayer.x,nextPlayer.y)) {
+      const candidates = [];
+      for (let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++) {
+        if(dx || dy) candidates.push({x:nextPlayer.x+dx,y:nextPlayer.y+dy,d:dx*dx+dy*dy});
+      }
+      candidates.sort((a,b)=>a.d-b.d);
+      const safe = candidates.find(p => ["G","R","T"].includes(currentMap().terrain[p.y]?.[p.x]) &&
+        !(currentMap().triggers ?? []).some(t=>t.x===p.x&&t.y===p.y) &&
+        !(camp?.mapId===gameState.world.currentMapId && camp.x===p.x && camp.y===p.y) &&
+        isWalkable(p.x,p.y));
+      if(safe){nextPlayer.x=safe.x;nextPlayer.y=safe.y;}
+    }
     if (!isWalkable(nextPlayer.x, nextPlayer.y)) {
       gameState.world.currentMapId = previousMapId;
       gameState.world.camp = previousCamp;
