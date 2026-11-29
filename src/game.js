@@ -923,12 +923,19 @@ function drawWorld() {
     for (let y=Math.max(startRow,square.y);y<Math.min(endRow,square.y+square.height);y++) {
       for (let x=Math.max(startCol,square.x);x<Math.min(endCol,square.x+square.width);x++) {
         const px=worldToScreenX(x),py=worldToScreenY(y),s=TILE_SIZE;
-        ctx.fillStyle=["#c9bda4","#d3c7ae","#c4b79e"][(x*7+y*11)%3];
-        ctx.fillRect(px,py,s,s);
-        ctx.strokeStyle="#a99b83";ctx.lineWidth=1;
-        ctx.strokeRect(px+.5,py+.5,s-1,s-1);
-        ctx.beginPath();ctx.moveTo(px,py+s/2);ctx.lineTo(px+s,py+s/2);
-        ctx.moveTo(px+s/2,py);ctx.lineTo(px+s/2,py+s/2);ctx.stroke();
+        const edge=[x===square.x,y===square.y,x===square.x+square.width-1,y===square.y+square.height-1];
+        const l=edge[0]?3:0,t=edge[1]?3:0,r=edge[2]?3:0,b=edge[3]?3:0;
+        ctx.fillStyle="#b5a58b";ctx.fillRect(px+l,py+t,s-l-r,s-t-b);
+        for(let row=0;row<2;row++){
+          const yy=row*s/2, split=s*(.40+((x*3+y+row)%4)*.06);
+          for(const [a,z] of [[0,split],[split,s]]){
+            const left=Math.max(a+1,l),right=Math.min(z-1,s-r),top=Math.max(yy+1,t),bottom=Math.min(yy+s/2-1,s-b);
+            ctx.fillStyle=["#c9bda4","#d3c7ae","#c4b79e","#cfc2a8"][(x*7+y*11+row+(a?2:0))%4];
+            ctx.beginPath();ctx.moveTo(px+left+2,py+top);ctx.lineTo(px+right-2,py+top);
+            ctx.lineTo(px+right,py+top+2);ctx.lineTo(px+right,py+bottom-2);ctx.lineTo(px+right-2,py+bottom);
+            ctx.lineTo(px+left+2,py+bottom);ctx.lineTo(px+left,py+bottom-2);ctx.lineTo(px+left,py+top+2);ctx.closePath();ctx.fill();
+          }
+        }
       }
     }
     ctx.restore();
