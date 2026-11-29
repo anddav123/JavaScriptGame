@@ -1,3 +1,4 @@
+import { migrateSunmeadowSave } from "./sunmeadowMigration.js";
 import {
   PLAYER_FACING_ROWS,
   PLAYER_CAMP_MAX_CREATURES,
@@ -308,6 +309,7 @@ export function createSaveController({
       saveVersion: SAVE_VERSION,
       world: {
         currentMapId: gameState.world.currentMapId,
+        sunmeadowRevision: 2,
         camp: gameState.world.camp ? { ...gameState.world.camp } : null
       },
       player: {
@@ -405,6 +407,7 @@ export function createSaveController({
       throw new Error("Save data references an unknown map.");
     }
 
+    migrateSunmeadowSave(parsedSave, worldMaps);
     const parsedCamp = parsedSave.world?.camp;
     const camp = parsedCamp && typeof parsedCamp === "object"
       ? {
