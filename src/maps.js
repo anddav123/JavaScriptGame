@@ -948,6 +948,11 @@ export const worldMaps = {
     if (east) {
       worldMaps[mapId].villageSquare = { x: 32, y: 31, width: 7, height: 4 };
       worldMaps[mapId].furniture = [
+        { x: 33, y: 31, width: 1, height: 1, type: "planter", name: "Flower Planter", text: "Colourful flowers brighten the square." },
+        { x: 37, y: 31, width: 1, height: 1, type: "planter", name: "Flower Planter", text: "Colourful flowers brighten the square." },
+        { x: 38, y: 31, width: 1, height: 1, type: "noticeboard", name: "Village Noticeboard", text: "Welcome to New Town! Please keep the meadow tidy." },
+        { x: 43, y: 40, width: 1, height: 1, type: "crate", name: "Supply Crates", text: "Crates of ranger supplies." },
+        { x: 43, y: 41, width: 1, height: 1, type: "barrel", name: "Supply Barrel", text: "A sturdy wooden barrel." },
         { x: 35, y: 32, width: 1, height: 1, type: "well", name: "Village Well", text: "Clear water glimmers in the village well." },
         { x: 32, y: 33, width: 1, height: 1, type: "bench", name: "Village Bench", text: "A wooden bench overlooks the square." },
         { x: 38, y: 33, width: 1, height: 1, type: "bench", name: "Village Bench", text: "A wooden bench overlooks the square." }
