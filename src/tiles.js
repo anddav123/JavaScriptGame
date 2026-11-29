@@ -616,10 +616,10 @@ export function createTileRenderer({ ctx }) {
     if(!woodlandShades.has(mask)) woodlandShades.set(mask,createWoodlandGroundShade(mask));
     ctx.drawImage(woodlandShades.get(mask),px,py);
   }
-  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null, naturalRoads = false) {
+  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null, naturalRoads = false, naturalWoodland = naturalRoads) {
     const grassTheme = grassTileCanvases[mapType] ? mapType : "meadow";
 
-    if (tile === "F" && naturalRoads && neighbors) {
+    if (tile === "F" && naturalWoodland && neighbors) {
       const mask=[neighbors.up,neighbors.right,neighbors.down,neighbors.left]
         .reduce((bits,t,i)=>bits|(t==="F"?1<<i:0),0);
       const variant=tileVariant(mapX,mapY,19,23,4);
@@ -666,7 +666,7 @@ export function createTileRenderer({ ctx }) {
       const tallGrassTiles = tallGrassTileCanvases[grassTheme];
       const tallGrassVariant = tileVariant(mapX, mapY, 13, 29, tallGrassTiles.length);
       ctx.drawImage(tallGrassTiles[tallGrassVariant], px, py);
-      drawWoodlandShade(px,py,neighbors,naturalRoads);
+      drawWoodlandShade(px,py,neighbors,naturalWoodland);
       return;
     }
 
@@ -681,7 +681,7 @@ export function createTileRenderer({ ctx }) {
     const grassTiles = grassTileCanvases[grassTheme];
     const grassVariant = tileVariant(mapX, mapY, 11, 37, grassTiles.length);
     ctx.drawImage(grassTiles[grassVariant], px, py);
-    if(tile==='G') drawWoodlandShade(px,py,neighbors,naturalRoads);
+    if(tile==='G') drawWoodlandShade(px,py,neighbors,naturalWoodland);
   }
 
   function drawWaterBankEdges(px, py, mapX, mapY, neighbors) {
