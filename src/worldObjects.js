@@ -118,6 +118,21 @@ export function createWorldObjectRenderer({
     ctx.ellipse(px + width / 2, py + height - 7, Math.max(14, width / 2 - 7), 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (furniture.type === "well") {
+      const x=px+width/2,y=py+height/2;
+      for(const [dy,rx,ry,color] of [[6,20,17,"#68695f"],[0,20,17,"#a8a79a"],[0,14,11,"#4e777e"],[-2,11,7,"#79a9b2"]]){
+        ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y+dy,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.strokeStyle="#77796e";ctx.lineWidth=1.5;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+14*Math.cos(a),y+11*Math.sin(a));ctx.lineTo(x+20*Math.cos(a),y+17*Math.sin(a));ctx.stroke();}
+      return;
+    }
+    if (furniture.type === "bench") {
+      drawRoundedRect(px+7,py+10,width-14,8,2,"#765237","#503a28");
+      drawRoundedRect(px+7,py+20,width-14,13,2,"#b38a55","#765237");
+      for(const x of [px+10,px+width-14])drawRoundedRect(x,py+30,4,8,1,"#63462e");
+      return;
+    }
     if (furniture.type === "bed") {
       drawRoundedRect(px + 5, py + 6, width - 10, height - 13, 7, "#7a5434", "#4e2d1f");
       drawRoundedRect(px + 10, py + 10, width - 20, 17, 6, "#fff1cd", "#c8a46a");
