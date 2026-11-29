@@ -35,6 +35,22 @@ export function createDecorationRenderer(ctx) {
         }
         oval(x,y,1.4,1.4,"#b88a42");
       }
+    } else if (type === "flowerBed") {
+      c.fillStyle="#927b55"; c.fillRect(4,9,40,30);
+      c.fillStyle="#66543c"; c.fillRect(7,12,34,24);
+      const petal=["#f5d45e","#f2e8d1","#dca0c4"][variant];
+      for(let row=0;row<2;row++)for(let col=0;col<4;col++){
+        const x=12+col*8,y=17+row*12;
+        oval(x,y+3,4,3,"#518b4c");
+        for(let i=0;i<5;i++){const a=i*Math.PI*2/5;oval(x+Math.cos(a)*2.4,y+Math.sin(a)*2.4,1.8,1.8,petal);}
+        oval(x,y,1.3,1.3,"#b88a42");
+      }
+    } else if (type === "gardenEdging") {
+      c.save();c.translate(24,24);c.rotate(variant*Math.PI/2);c.translate(-24,-24);
+      c.fillStyle="#76583b";c.fillRect(0,21,48,5);
+      c.fillStyle="#ad8755";c.fillRect(0,20,48,3);
+      for(const x of [3,19,35]){c.fillStyle="#795b3b";c.fillRect(x,16,5,12);c.fillStyle="#c4a16b";c.fillRect(x,16,5,3);}
+      c.restore();
     } else if (type === "smallStone") {
       const x=24+shift,y=32;
       oval(x,y+2,8,3,"rgba(55,83,53,0.16)");
