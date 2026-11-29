@@ -92,9 +92,9 @@ const gameState = {
     pendingCreature: null
   },
   world: {
-    currentMapId: "sunmeadow",
+    currentMapId: "sunmeadowWest",
     camp: null,
-    start: { mapId: "sunmeadow", x: 5, y: 5 }
+    start: { mapId: "sunmeadowWest", x: 5, y: 5 }
   },
   swimPrompt: null,
   player: {
