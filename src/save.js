@@ -309,7 +309,7 @@ export function createSaveController({
       saveVersion: SAVE_VERSION,
       world: {
         currentMapId: gameState.world.currentMapId,
-        sunmeadowRevision: 2,
+        sunmeadowRevision: 3,
         camp: gameState.world.camp ? { ...gameState.world.camp } : null
       },
       player: {
@@ -454,8 +454,8 @@ export function createSaveController({
       : {};
     const nextPlayer = {
       ...gameState.player,
-      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : parsedSave.world.currentMapId === "sunmeadow" ? 5 : 1,
-      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : parsedSave.world.currentMapId === "sunmeadow" ? 5 : 1,
+      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : parsedSave.world.currentMapId === "sunmeadowWest" ? 5 : 1,
+      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : parsedSave.world.currentMapId === "sunmeadowWest" ? 5 : 1,
       facing,
       isSwimming: false,
       walkFrame: 0,
