@@ -283,7 +283,7 @@ export const worldMaps = {
         kind: "route",
         targetMap: "brookbend",
         targetX: 1,
-        targetY: 26,
+        targetY: 27,
         message: "You follow the east road to Brookbend Crossing.",
         requiresTutorials: ["lilyCraftingIntroSeen", "rangerBattleDropsIntroSeen"],
         lockedMessage: "Gone for lunch, Gatehouse Closed. Come back later."
@@ -835,8 +835,8 @@ export const worldMaps = {
         y: 26,
         kind: "route-exit",
         targetMap: "sunmeadow",
-        targetX: 93,
-        targetY: 36,
+        targetX: 94,
+        targetY: 37,
         message: "You return to Sunmeadow."
       }
     ]
