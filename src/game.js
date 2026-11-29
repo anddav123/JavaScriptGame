@@ -916,6 +916,24 @@ function drawWorld() {
     }
   }
 
+  // Paving is a visual overlay on the existing walkable road tiles.
+  const square = map.villageSquare;
+  if (square) {
+    ctx.save();
+    for (let y=Math.max(startRow,square.y);y<Math.min(endRow,square.y+square.height);y++) {
+      for (let x=Math.max(startCol,square.x);x<Math.min(endCol,square.x+square.width);x++) {
+        const px=worldToScreenX(x),py=worldToScreenY(y),s=TILE_SIZE;
+        ctx.fillStyle=["#c9bda4","#d3c7ae","#c4b79e"][(x*7+y*11)%3];
+        ctx.fillRect(px,py,s,s);
+        ctx.strokeStyle="#a99b83";ctx.lineWidth=1;
+        ctx.strokeRect(px+.5,py+.5,s-1,s-1);
+        ctx.beginPath();ctx.moveTo(px,py+s/2);ctx.lineTo(px+s,py+s/2);
+        ctx.moveTo(px+s/2,py);ctx.lineTo(px+s/2,py+s/2);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   // Ground decorations sit below objects, resources and characters.
   for (const decoration of map.decorations ?? []) {
     if (decoration.x < startCol || decoration.x >= endCol ||
