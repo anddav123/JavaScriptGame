@@ -3,7 +3,9 @@ export const decorationTypes = Object.freeze({
   shortGrass: Object.freeze({ blocking: false, variants: 4 }),
   wildflowers: Object.freeze({ blocking: false, variants: 4 }),
   smallStone: Object.freeze({ blocking: false, variants: 3 }),
-  lowShrub: Object.freeze({ blocking: false, variants: 3 })
+  lowShrub: Object.freeze({ blocking: false, variants: 3 }),
+  flowerBed: Object.freeze({ blocking: false, variants: 3 }),
+  gardenEdging: Object.freeze({ blocking: false, variants: 2 })
 });
 
 const profiles = Object.freeze({
@@ -96,6 +98,26 @@ export function createDecorations(mapId, map) {
         choice < habitat.weights[2] ? "smallStone" : "lowShrub") : choice < 0.55 ? "shortGrass" : choice < (flowers ? 0.88 : 0.70) ?
         "wildflowers" : choice < 0.94 ? "smallStone" : "lowShrub";
       result.push({ x, y, type, variant: Math.floor(randomAt(x, y, seed + 4) * decorationTypes[type].variants) });
+    }
+  }
+  if (mapId === "sunmeadowEast") {
+    // Low walkable garden edging, not a full-height collision fence.
+    const beds = [
+      [30,24,0],[31,24,0],[32,24,0],
+      [40,24,1],[41,24,1],[42,24,1],
+      [21,33,2],[21,34,2],[21,35,2],
+      [27,33,0],[27,34,0],[27,35,0],
+      [44,40,1],[44,41,1]
+    ];
+    const edging = [[30,23,0],[31,23,0],[32,23,0],[40,23,0],[41,23,0],[42,23,0],
+      [20,33,1],[20,34,1],[20,35,1],[28,33,1],[28,34,1],[28,35,1]];
+    for (const [type,points] of [["flowerBed",beds],["gardenEdging",edging]]) {
+      for (const [x,y,variant] of points) {
+        if (map.terrain[y]?.[x] !== "G" || isDecorationProtected(map,x,y)) continue;
+        const index=result.findIndex(p=>p.x===x&&p.y===y);
+        if(index!==-1)result.splice(index,1);
+        result.push({x,y,type,variant});
+      }
     }
   }
   return result;
