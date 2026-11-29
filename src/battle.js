@@ -836,7 +836,7 @@ export function createBattleController({
           return;
         }
 
-        const recoveryPoint = gameState.world.camp || gameState.world.start || { mapId: "sunmeadow", x: 1, y: 1 };
+        const recoveryPoint = gameState.world.camp || gameState.world.start || { mapId: "sunmeadow", x: 5, y: 5 };
         outcomeMessage = gameState.world.camp
           ? `Your party fainted, then fully recovered back at camp.`
           : `Your party fainted, then fully recovered back at the start of your adventure.`;
