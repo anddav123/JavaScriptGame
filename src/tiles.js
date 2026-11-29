@@ -375,6 +375,31 @@ function createRoadTileCanvas(variant) {
   return roadCanvas;
 }
 
+// Connected dirt roads, inset only where adjacent to grass.
+function createConnectedRoadCanvas(variant, mask, grassCanvas) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = TILE_SIZE;
+  const c = canvas.getContext("2d");
+  c.drawImage(grassCanvas, 0, 0);
+  const s = TILE_SIZE, inset = s * .13, radius = s * .20;
+  const t = mask & 1 ? inset : 0, r = mask & 2 ? s-inset : s;
+  const b = mask & 4 ? s-inset : s, l = mask & 8 ? inset : 0;
+  const tl = (mask & 9) === 9 ? radius : 0, tr = (mask & 3) === 3 ? radius : 0;
+  const br = (mask & 6) === 6 ? radius : 0, bl = (mask & 12) === 12 ? radius : 0;
+  c.beginPath(); c.moveTo(l+tl,t); c.lineTo(r-tr,t);
+  c.quadraticCurveTo(r,t,r,t+tr); c.lineTo(r,b-br);
+  c.quadraticCurveTo(r,b,r-br,b); c.lineTo(l+bl,b);
+  c.quadraticCurveTo(l,b,l,b-bl); c.lineTo(l,t+tl);
+  c.quadraticCurveTo(l,t,l+tl,t); c.closePath();
+  c.fillStyle="#e8c096"; c.fill(); c.save(); c.clip();
+  for (let i=0;i<13;i++) {
+    c.fillStyle=i%3===0?"rgba(255,240,206,0.32)":"rgba(97,70,45,0.12)";
+    c.fillRect(((i*17+variant*11+5)%47)*s/48,((i*29+variant*7+9)%47)*s/48,(2+i%4)*s/48,s/48);
+  }
+  c.restore();
+  return canvas;
+}
+
 function createWaterTileCanvas(variant) {
   const waterCanvas = document.createElement("canvas");
   waterCanvas.width = TILE_SIZE;
@@ -476,7 +501,8 @@ export function createTileRenderer({ ctx }) {
     cave: [0, 1, 2, 3].map((variant) => createGrassTileCanvas(variant, true, "cave"))
   };
 
-  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null) {
+  const connectedRoads = new Map();
+  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null, naturalRoads = false) {
     const grassTheme = grassTileCanvases[mapType] ? mapType : "meadow";
 
     if (Object.hasOwn(naturalTiles, tile)) {
@@ -498,7 +524,17 @@ export function createTileRenderer({ ctx }) {
 
     if (tile === "R") {
       const roadVariant = tileVariant(mapX, mapY, 17, 31, roadTileCanvases.length);
-      ctx.drawImage(roadTileCanvases[roadVariant], px, py);
+      if (naturalRoads && neighbors) {
+        const mask = [neighbors.up, neighbors.right, neighbors.down, neighbors.left]
+          .reduce((bits, t, i) => bits | (t === "G" || t === "T" ? 1 << i : 0), 0);
+        const grassVariant = tileVariant(mapX, mapY, 11, 37, 4);
+        const key = mask * 16 + roadVariant * 4 + grassVariant;
+        if (!connectedRoads.has(key)) connectedRoads.set(key,
+          createConnectedRoadCanvas(roadVariant, mask, grassTileCanvases.meadow[grassVariant]));
+        ctx.drawImage(connectedRoads.get(key), px, py);
+      } else {
+        ctx.drawImage(roadTileCanvases[roadVariant], px, py);
+      }
       return;
     }
 
