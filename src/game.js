@@ -910,7 +910,8 @@ function drawWorld() {
           left: tileAt(x - 1, y),
           right: tileAt(x + 1, y)
         },
-        gameState.world.currentMapId === "sunmeadowWest" || gameState.world.currentMapId === "sunmeadowEast"
+        ["sunmeadowWest", "sunmeadowEast", "brookbend"].includes(gameState.world.currentMapId),
+        ["sunmeadowWest", "sunmeadowEast"].includes(gameState.world.currentMapId)
       );
     }
   }
