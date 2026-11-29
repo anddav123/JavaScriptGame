@@ -387,8 +387,8 @@ export const worldMaps = {
         x: 5,
         y: 7,
         kind: "door-exit",
-        targetMap: "sunmeadow",
-        targetX: 71,
+        targetMap: "sunmeadowEast",
+        targetX: 31,
         targetY: 29,
         message: "You step back into New Town."
       }
@@ -456,8 +456,8 @@ export const worldMaps = {
         x: 5,
         y: 7,
         kind: "door-exit",
-        targetMap: "sunmeadow",
-        targetX: 81,
+        targetMap: "sunmeadowEast",
+        targetX: 41,
         targetY: 29,
         message: "You step back into Sunmeadow."
       }
@@ -530,7 +530,7 @@ export const worldMaps = {
         x: 2,
         y: 13,
         kind: "cave-exit",
-        targetMap: "sunmeadow",
+        targetMap: "sunmeadowWest",
         targetX: 39,
         targetY: 13,
         message: "You emerge back into Sunmeadow."
@@ -539,8 +539,8 @@ export const worldMaps = {
         x: 45,
         y: 13,
         kind: "cave-exit",
-        targetMap: "sunmeadow",
-        targetX: 51,
+        targetMap: "sunmeadowEast",
+        targetX: 11,
         targetY: 10,
         message: "You emerge back into Sunmeadow."
       }
@@ -836,8 +836,8 @@ export const worldMaps = {
         x: 1,
         y: 26,
         kind: "route-exit",
-        targetMap: "sunmeadow",
-        targetX: 94,
+        targetMap: "sunmeadowEast",
+        targetX: 54,
         targetY: 37,
         message: "You return to Sunmeadow."
       }
@@ -905,7 +905,7 @@ export const worldMaps = {
         x: 4,
         y: 7,
         kind: "door-exit",
-        targetMap: "sunmeadow",
+        targetMap: "sunmeadowWest",
         targetX: 25,
         targetY: 19,
         message: "You step back outside."
