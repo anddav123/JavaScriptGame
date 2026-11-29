@@ -945,6 +945,14 @@ export const worldMaps = {
       npcs: select(original.npcs),
       triggers: select(original.triggers)
     };
+    if (east) {
+      worldMaps[mapId].villageSquare = { x: 32, y: 31, width: 7, height: 4 };
+      worldMaps[mapId].furniture = [
+        { x: 35, y: 32, width: 1, height: 1, type: "well", name: "Village Well", text: "Clear water glimmers in the village well." },
+        { x: 32, y: 33, width: 1, height: 1, type: "bench", name: "Village Bench", text: "A wooden bench overlooks the square." },
+        { x: 38, y: 33, width: 1, height: 1, type: "bench", name: "Village Bench", text: "A wooden bench overlooks the square." }
+      ];
+    }
     worldMaps[mapId].decorations = createDecorations(mapId, worldMaps[mapId]);
   }
 }
