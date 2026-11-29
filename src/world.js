@@ -1,3 +1,4 @@
+import { isBlockingTile } from "./data/tileDefinitions.js";
 import { TILE_SIZE } from "./constants.js";
 import { addResource } from "./inventory.js";
 import { resourceName } from "./items.js";
@@ -51,7 +52,7 @@ export function createWorldController({
   }
 
   function isBaseWalkable(x, y) {
-    return tileAt(x, y) !== "W"
+    return !isBlockingTile(tileAt(x, y))
       && (!isWaterTile(x, y) || canSwim())
       && !getBuildingAt(x, y)
       && !getFurnitureAt(x, y)
@@ -266,7 +267,7 @@ export function createWorldController({
   }
 
   function isNpcStepWalkable(npc, x, y) {
-    return tileAt(x, y) !== "W"
+    return !isBlockingTile(tileAt(x, y))
       && !isWaterTile(x, y)
       && !getBuildingAt(x, y)
       && !getFurnitureAt(x, y)
@@ -279,7 +280,7 @@ export function createWorldController({
   }
 
   function isNpcReachablePlayerTile(x, y) {
-    return tileAt(x, y) !== "W"
+    return !isBlockingTile(tileAt(x, y))
       && !isWaterTile(x, y)
       && !getBuildingAt(x, y)
       && !getFurnitureAt(x, y)
@@ -602,7 +603,7 @@ export function createWorldController({
       return;
     }
 
-    if (tileAt(targetX, targetY) === "W") {
+    if (isBlockingTile(tileAt(targetX, targetY))) {
       setMessage("Unable to go this way.");
     }
   }

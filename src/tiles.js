@@ -402,7 +402,68 @@ function isGrassBankTile(tile) {
   return tile === "G" || tile === "T" || tile === "R";
 }
 
+function createNaturalBoundaryCanvas(tile, variant) {
+  const canvas = createGrassTileCanvas(variant);
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.scale(TILE_SIZE / 48, TILE_SIZE / 48);
+  const ellipse = (x, y, rx, ry, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  if (tile === "C") {
+    ctx.fillStyle = "#555c59";
+    ctx.fillRect(0, 0, 48, 48);
+    for (let i = 0; i < 3; i++) {
+      const y = i * 16;
+      const offset = (variant * 3 + i * 5) % 9;
+      ctx.fillStyle = ["#a3a49a", "#85877e", "#6e736b"][i];
+      ctx.beginPath();
+      ctx.moveTo(0, y + 2);
+      ctx.lineTo(17 + offset, y);
+      ctx.lineTo(35, y + 4);
+      ctx.lineTo(48, y + 1);
+      ctx.lineTo(48, y + 12);
+      ctx.lineTo(27, y + 15);
+      ctx.lineTo(0, y + 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (tile === "F") {
+    ctx.fillStyle = "#294c35";
+    ctx.fillRect(0, 0, 48, 48);
+    for (const [x, y, r] of [[9,9,15],[35,12,17],[21,34,18],[46,40,13]]) {
+      const shift = variant - 1.5;
+      ellipse(x + shift, y + 8, r, r * .85, "#193e2a");
+      ctx.fillStyle = "#79563c";
+      ctx.fillRect(x + shift - 2, y + 5, 4, 12);
+      ellipse(x + shift, y, r, r * .85, "#306b42");
+      ellipse(x + shift - 3, y - 4, r * .75, r * .65, "#478951");
+      ellipse(x + shift - 6, y - 7, r * .4, r * .32, "#62a365");
+    }
+  } else {
+    // A low, continuous mass of small shrubs rather than tree crowns.
+    ctx.fillStyle = "#365d30";
+    ctx.fillRect(0, 0, 48, 48);
+    for (let row = 0; row < 3; row++) {
+      for (let i = -1; i < 6; i++) {
+        const x = i * 10 + (row % 2) * 5;
+        const y = 8 + row * 15 + (i + variant + 6) % 3;
+        ellipse(x, y + 3, 7, 8, "#345d30");
+        ellipse(x, y, 6, 7, "#619645");
+        ellipse(x - 2, y - 3, 3, 3, "#8bb65a");
+        ellipse(x + 2, y + 1, 2, 1.5, "#a1c66b");
+      }
+    }
+  }
+  ctx.restore();
+  return canvas;
+}
+
 export function createTileRenderer({ ctx }) {
+  const naturalTiles = Object.fromEntries(["F", "C", "H"].map(tile => [tile, [0, 1, 2, 3].map(variant => createNaturalBoundaryCanvas(tile, variant))]));
   const wallTileCanvases = [0, 1, 2, 3].map(createWallTileCanvas);
   const roadTileCanvases = [0, 1, 2, 3].map(createRoadTileCanvas);
   const waterTileCanvases = [0, 1, 2, 3].map(createWaterTileCanvas);
@@ -417,6 +478,11 @@ export function createTileRenderer({ ctx }) {
 
   function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null) {
     const grassTheme = grassTileCanvases[mapType] ? mapType : "meadow";
+
+    if (Object.hasOwn(naturalTiles, tile)) {
+      ctx.drawImage(naturalTiles[tile][tileVariant(mapX, mapY, 19, 23, 4)], px, py);
+      return;
+    }
 
     if (tile === "W") {
       if (mapType === "interior") {

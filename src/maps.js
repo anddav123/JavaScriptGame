@@ -883,3 +883,14 @@ export const worldMaps = {
     ]
   }
 };
+
+// Local development preview matching the 3D Brookbend boundary fixture.
+if (typeof window !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
+  const preview = new URLSearchParams(window.location.search).get("boundaryPreview");
+  const boundaryTile = preview === "woodland" ? "F" : preview === "cliff" ? "C" : preview === "hedgerow" ? "H" : null;
+  if (boundaryTile) {
+    worldMaps.brookbend.terrain = worldMaps.brookbend.terrain.map((row, y) => y === 0
+      ? [...row].map((tile, x) => x >= 3 && x <= 35 && tile === "W" ? boundaryTile : tile).join("")
+      : row);
+  }
+}
