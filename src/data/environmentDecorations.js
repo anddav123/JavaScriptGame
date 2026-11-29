@@ -23,7 +23,7 @@ export function isDecorationProtected(map, x, y) {
   const near = (p, radius = 1) => p && Math.abs(x - p.x) <= radius && Math.abs(y - p.y) <= radius;
   const inside = (p, margin = 0) => x >= p.x - margin && y >= p.y - margin &&
     x < p.x + p.width + margin && y < p.y + p.height + margin;
-  return (map.reservedLandmarks ?? []).some(p => inside(p)) ||
+  return (map.furniture ?? []).some(p => inside({...p,width:p.width??1,height:p.height??1})) || (map.reservedLandmarks ?? []).some(p => inside(p)) ||
     (map.buildings ?? []).some(p => inside(p, 1) || near(p.door)) ||
     [ ...(map.npcs ?? []), ...(map.signs ?? []), ...(map.triggers ?? []),
       ...(map.gathering?.points ?? []), ...(map.nature ?? []) ].some(p => near(p));
