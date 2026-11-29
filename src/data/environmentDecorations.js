@@ -50,6 +50,34 @@ function westernHabitat(map, x, y) {
   return { density: 0.17, weights: [0.68,0.83,0.96] };
 }
 
+// New Town: maintained settlement core, planted margins and wild outskirts.
+function easternHabitat(map, x, y) {
+  let woodland = false, ridge = false, hedge = false, roadside = false;
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const distance = Math.abs(dx) + Math.abs(dy);
+      if (distance > 2) continue;
+      const tile = map.terrain[y + dy]?.[x + dx];
+      woodland ||= tile === "F";
+      ridge ||= tile === "C";
+      hedge ||= tile === "H";
+      roadside ||= tile === "R" && distance === 1;
+    }
+  }
+  const core = x >= 22 && x <= 52 && y >= 26 && y <= 42;
+  const plantedMargin = core && (map.buildings ?? []).some(b =>
+    x >= b.x - 3 && x < b.x + b.width + 3 &&
+    y >= b.y - 3 && y < b.y + b.height + 3);
+  if (core && roadside) return { density: 0.07, weights: [0.65,0.95,1] };
+  if (plantedMargin) return { density: 0.32, weights: [0.25,0.78,0.82] };
+  if (core) return { density: 0.045, weights: [0.78,0.94,1] };
+  if (roadside) return { density: 0.12, weights: [0.76,0.94,1] };
+  if (hedge) return { density: 0.26, weights: [0.45,0.72,0.78] };
+  if (woodland) return { density: 0.28, weights: [0.52,0.72,0.83] };
+  if (ridge) return { density: 0.20, weights: [0.48,0.58,0.95] };
+  return { density: 0.13, weights: [0.65,0.83,0.96] };
+}
+
 export function createDecorations(mapId, map) {
   if (!Object.hasOwn(profiles, mapId)) return [];
   const { seed, density } = profiles[mapId];
@@ -59,7 +87,7 @@ export function createDecorations(mapId, map) {
       if (map.terrain[y][x] !== "G" || isDecorationProtected(map, x, y)) continue;
       // Broad patches leave open spaces; smaller patches cluster flowers.
       const patch = randomAt(Math.floor(x / 5), Math.floor(y / 5), seed + 1);
-      const habitat = mapId === "sunmeadowWest" ? westernHabitat(map, x, y) : null;
+      const habitat = mapId === "sunmeadowWest" ? westernHabitat(map, x, y) : easternHabitat(map, x, y);
       if (randomAt(x, y, seed) >= (habitat?.density ?? density) * (0.35 + patch * 1.3)) continue;
       const choice = randomAt(x, y, seed + 2);
       const flowers = randomAt(Math.floor(x / 3), Math.floor(y / 3), seed + 3) > 0.65;
