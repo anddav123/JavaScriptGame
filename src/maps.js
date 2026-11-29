@@ -1,3 +1,5 @@
+import { createDecorations } from "./data/environmentDecorations.js";
+
 export const worldMaps = {
   sunmeadow: {
     name: "Sunmeadow",
@@ -928,7 +930,8 @@ export const worldMaps = {
     const terrain = original.terrain.map(row => east
       ? [...row.slice(40)].map((tile, x) => x + 40 < row.indexOf("C") ? "C" : tile).join("")
       : row.slice(0, row.lastIndexOf("C") + 1).padEnd(51, "C"));
-    worldMaps[east ? "sunmeadowEast" : "sunmeadowWest"] = {
+    const mapId = east ? "sunmeadowEast" : "sunmeadowWest";
+    worldMaps[mapId] = {
       ...original,
       name: east ? "New Town" : "Sunmeadow",
       revision: 3,
@@ -942,6 +945,7 @@ export const worldMaps = {
       npcs: select(original.npcs),
       triggers: select(original.triggers)
     };
+    worldMaps[mapId].decorations = createDecorations(mapId, worldMaps[mapId]);
   }
 }
 
