@@ -386,11 +386,48 @@ function createConnectedRoadCanvas(variant, mask, grassCanvas) {
   const b = mask & 4 ? s-inset : s, l = mask & 8 ? inset : 0;
   const tl = (mask & 9) === 9 ? radius : 0, tr = (mask & 3) === 3 ? radius : 0;
   const br = (mask & 6) === 6 ? radius : 0, bl = (mask & 12) === 12 ? radius : 0;
-  c.beginPath(); c.moveTo(l+tl,t); c.lineTo(r-tr,t);
-  c.quadraticCurveTo(r,t,r,t+tr); c.lineTo(r,b-br);
-  c.quadraticCurveTo(r,b,r-br,b); c.lineTo(l+bl,b);
-  c.quadraticCurveTo(l,b,l,b-bl); c.lineTo(l,t+tl);
+  // Keep edge endpoints fixed so adjacent road tiles join at the same width.
+  const edge = (x0,y0,x1,y1,nx,ny,exposed,side) => {
+    if (!exposed) { c.lineTo(x1,y1); return; }
+    const wave = s * (.035 + .012 * ((variant + side) % 3));
+    const sign = (variant + side) % 2 ? -1 : 1;
+    const dx=x1-x0, dy=y1-y0;
+    c.bezierCurveTo(x0+dx*.18,y0+dy*.18,
+      x0+dx*.32+nx*wave*sign,y0+dy*.32+ny*wave*sign,
+      x0+dx*.5,y0+dy*.5);
+    c.bezierCurveTo(x0+dx*.68-nx*wave*sign,y0+dy*.68-ny*wave*sign,
+      x0+dx*.82,y0+dy*.82,x1,y1);
+  };
+  c.beginPath(); c.moveTo(l+tl,t);
+  edge(l+tl,t,r-tr,t,0,1,mask&1,0);
+  c.quadraticCurveTo(r,t,r,t+tr);
+  edge(r,t+tr,r,b-br,-1,0,mask&2,1);
+  c.quadraticCurveTo(r,b,r-br,b);
+  edge(r-br,b,l+bl,b,0,-1,mask&4,2);
+  c.quadraticCurveTo(l,b,l,b-bl);
+  edge(l,b-bl,l,t+tl,1,0,mask&8,3);
   c.quadraticCurveTo(l,t,l+tl,t); c.closePath();
+  // Stroke beneath the dirt fill: only the outer half remains visible.
+  // Clip to grass-facing strips so no border is drawn across road joins.
+  if (mask) {
+    c.save(); c.beginPath();
+    const band = s * .32;
+    if (mask&1) c.rect(0,0,s,band);
+    if (mask&2) c.rect(s-band,0,band,s);
+    if (mask&4) c.rect(0,s-band,s,band);
+    if (mask&8) c.rect(0,0,band,s);
+    c.clip();
+    // Rebuild the road outline after the strip clipping path.
+    c.beginPath(); c.moveTo(l+tl,t);
+    edge(l+tl,t,r-tr,t,0,1,mask&1,0); c.quadraticCurveTo(r,t,r,t+tr);
+    edge(r,t+tr,r,b-br,-1,0,mask&2,1); c.quadraticCurveTo(r,b,r-br,b);
+    edge(r-br,b,l+bl,b,0,-1,mask&4,2); c.quadraticCurveTo(l,b,l,b-bl);
+    edge(l,b-bl,l,t+tl,1,0,mask&8,3); c.quadraticCurveTo(l,t,l+tl,t); c.closePath();
+    c.lineJoin="round";
+    c.strokeStyle="rgba(180,159,99,0.24)"; c.lineWidth=s*.12; c.stroke();
+    c.strokeStyle="rgba(195,164,110,0.48)"; c.lineWidth=s*.055; c.stroke();
+    c.restore();
+  }
   c.fillStyle="#e8c096"; c.fill(); c.save(); c.clip();
   for (let i=0;i<13;i++) {
     c.fillStyle=i%3===0?"rgba(255,240,206,0.32)":"rgba(97,70,45,0.12)";
