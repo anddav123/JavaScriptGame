@@ -27,6 +27,29 @@ export function isDecorationProtected(map, x, y) {
       ...(map.gathering?.points ?? []), ...(map.nature ?? []) ].some(p => near(p));
 }
 
+// Western meadow zones are deliberately broad and overlap softly.
+function westernHabitat(map, x, y) {
+  let woodland = false, roadside = false, ridge = false;
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) > 2) continue;
+      const tile = map.terrain[y + dy]?.[x + dx];
+      woodland ||= tile === "F";
+      ridge ||= tile === "C";
+      roadside ||= tile === "R" && Math.abs(dx) + Math.abs(dy) === 1;
+    }
+  }
+  const flowerPatch = [[13,19,5],[30,10,5],[12,38,5],[32,31,4]]
+    .some(([cx,cy,r]) => (x-cx)**2 + (y-cy)**2 <= r*r);
+  const clearing = ((x-18)/7)**2 + ((y-30)/4)**2 <= 1;
+  if (roadside) return { density: 0.16, weights: [0.76,0.94,1] };
+  if (clearing) return { density: 0.055, weights: [0.85,0.95,1] };
+  if (woodland) return { density: 0.38, weights: [0.49,0.65,0.76] };
+  if (ridge) return { density: 0.25, weights: [0.43,0.53,0.94] };
+  if (flowerPatch) return { density: 0.40, weights: [0.25,0.88,0.97] };
+  return { density: 0.17, weights: [0.68,0.83,0.96] };
+}
+
 export function createDecorations(mapId, map) {
   if (!Object.hasOwn(profiles, mapId)) return [];
   const { seed, density } = profiles[mapId];
@@ -36,10 +59,13 @@ export function createDecorations(mapId, map) {
       if (map.terrain[y][x] !== "G" || isDecorationProtected(map, x, y)) continue;
       // Broad patches leave open spaces; smaller patches cluster flowers.
       const patch = randomAt(Math.floor(x / 5), Math.floor(y / 5), seed + 1);
-      if (randomAt(x, y, seed) >= density * (0.35 + patch * 1.3)) continue;
+      const habitat = mapId === "sunmeadowWest" ? westernHabitat(map, x, y) : null;
+      if (randomAt(x, y, seed) >= (habitat?.density ?? density) * (0.35 + patch * 1.3)) continue;
       const choice = randomAt(x, y, seed + 2);
       const flowers = randomAt(Math.floor(x / 3), Math.floor(y / 3), seed + 3) > 0.65;
-      const type = choice < 0.55 ? "shortGrass" : choice < (flowers ? 0.88 : 0.70) ?
+      const type = habitat ? (choice < habitat.weights[0] ? "shortGrass" :
+        choice < habitat.weights[1] ? "wildflowers" :
+        choice < habitat.weights[2] ? "smallStone" : "lowShrub") : choice < 0.55 ? "shortGrass" : choice < (flowers ? 0.88 : 0.70) ?
         "wildflowers" : choice < 0.94 ? "smallStone" : "lowShrub";
       result.push({ x, y, type, variant: Math.floor(randomAt(x, y, seed + 4) * decorationTypes[type].variants) });
     }
