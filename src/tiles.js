@@ -431,15 +431,31 @@ function createNaturalBoundaryCanvas(tile, variant) {
       ctx.closePath();
       ctx.fill();
     }
-  } else {
-    ctx.fillStyle = tile === "F" ? "#244d35" : "#477b38";
+  } else if (tile === "F") {
+    ctx.fillStyle = "#294c35";
     ctx.fillRect(0, 0, 48, 48);
-    const crowns = tile === "F" ? [[9,10,13],[34,12,16],[19,32,17],[44,38,12]] : [[4,12,12],[23,10,13],[43,15,13],[11,34,14],[33,35,15]];
-    for (const [x,y,r] of crowns) {
+    for (const [x, y, r] of [[9,9,15],[35,12,17],[21,34,18],[46,40,13]]) {
       const shift = variant - 1.5;
-      ellipse(x + shift, y + 3, r, r * .85, "#254d30");
-      ellipse(x + shift, y, r - 1, r * .8, tile === "F" ? "#39764a" : "#629b45");
-      ellipse(x + shift - 3, y - 4, r * .55, r * .38, tile === "F" ? "#50965b" : "#83b85a");
+      ellipse(x + shift, y + 8, r, r * .85, "#193e2a");
+      ctx.fillStyle = "#79563c";
+      ctx.fillRect(x + shift - 2, y + 5, 4, 12);
+      ellipse(x + shift, y, r, r * .85, "#306b42");
+      ellipse(x + shift - 3, y - 4, r * .75, r * .65, "#478951");
+      ellipse(x + shift - 6, y - 7, r * .4, r * .32, "#62a365");
+    }
+  } else {
+    // A low, continuous mass of small shrubs rather than tree crowns.
+    ctx.fillStyle = "#365d30";
+    ctx.fillRect(0, 0, 48, 48);
+    for (let row = 0; row < 3; row++) {
+      for (let i = -1; i < 6; i++) {
+        const x = i * 10 + (row % 2) * 5;
+        const y = 8 + row * 15 + (i + variant + 6) % 3;
+        ellipse(x, y + 3, 7, 8, "#345d30");
+        ellipse(x, y, 6, 7, "#619645");
+        ellipse(x - 2, y - 3, 3, 3, "#8bb65a");
+        ellipse(x + 2, y + 1, 2, 1.5, "#a1c66b");
+      }
     }
   }
   ctx.restore();
