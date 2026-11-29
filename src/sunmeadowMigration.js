@@ -4,6 +4,16 @@ export function migrateSunmeadowSave(save, maps) {
   const revision = world.sunmeadowRevision ?? 1;
   if (revision !== 1 && revision !== 2) throw new Error('Unsupported Sunmeadow map revision.');
   if (revision === 2) return;
+  // Early expansion builds exported saves before the revision marker existed.
+  const expandedPoint = p => Number.isInteger(p?.x) && Number.isInteger(p?.y) && p.x >= 0 && p.y >= 0 && p.x < 96 && p.y < 48 && (p.x >= 72 || p.y >= 20);
+  if (world.sunmeadowRevision == null && (
+    (world.currentMapId === 'sunmeadow' && expandedPoint(save.player)) ||
+    (world.camp?.mapId === 'sunmeadow' && expandedPoint(world.camp)) ||
+    (Array.isArray(world.gathering?.sunmeadow?.spots) && world.gathering.sunmeadow.spots.some(expandedPoint))
+  )) {
+    world.sunmeadowRevision = 2;
+    return;
+  }
   const map = maps.sunmeadow;
   function relocate(point, camp = false) {
     const {x,y} = point;
