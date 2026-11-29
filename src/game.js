@@ -94,12 +94,12 @@ const gameState = {
   world: {
     currentMapId: "sunmeadow",
     camp: null,
-    start: { mapId: "sunmeadow", x: 1, y: 1 }
+    start: { mapId: "sunmeadow", x: 5, y: 5 }
   },
   swimPrompt: null,
   player: {
-    x: 1,
-    y: 1,
+    x: 5,
+    y: 5,
     facing: "down",
     isSwimming: false,
     walkFrame: 0,
