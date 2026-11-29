@@ -914,6 +914,38 @@ export const worldMaps = {
   }
 };
 
+// Stage 10.3b: derive split regions from the revision 2 layout.
+// Keep the original map temporarily for migration and existing travel.
+{
+  const original = worldMaps.sunmeadow;
+  for (const east of [false, true]) {
+    const offset = east ? 40 : 0;
+    const belongs = point => east
+      ? point.x > original.terrain[point.y].lastIndexOf("C")
+      : point.x < original.terrain[point.y].indexOf("C");
+    const local = point => ({ ...point, x: point.x - offset });
+    const select = points => points.filter(belongs).map(local);
+    const terrain = original.terrain.map(row => east
+      ? [...row.slice(40)].map((tile, x) => x + 40 < row.indexOf("C") ? "C" : tile).join("")
+      : row.slice(0, row.lastIndexOf("C") + 1).padEnd(51, "C"));
+    worldMaps[east ? "sunmeadowEast" : "sunmeadowWest"] = {
+      ...original,
+      name: east ? "New Town" : "Sunmeadow",
+      revision: 3,
+      terrain,
+      reservedLandmarks: select(original.reservedLandmarks),
+      gathering: { ...original.gathering, maxActive: 2, points: select(original.gathering.points) },
+      signs: select(original.signs),
+      buildings: original.buildings.filter(belongs).map(building => ({
+        ...local(building), door: local(building.door)
+      })),
+      npcs: select(original.npcs),
+      triggers: select(original.triggers)
+    };
+  }
+}
+
+
 // Local development preview matching the 3D Brookbend boundary fixture.
 if (typeof window !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
   const preview = new URLSearchParams(window.location.search).get("boundaryPreview");
