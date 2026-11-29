@@ -524,6 +524,42 @@ function createNaturalBoundaryCanvas(tile, variant) {
   return canvas;
 }
 
+// Shared edge crowns meet at fixed positions; interior crowns vary by tile.
+function createConnectedWoodlandCanvas(variant, mask) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = TILE_SIZE;
+  const c = canvas.getContext("2d");
+  c.scale(TILE_SIZE/48,TILE_SIZE/48);
+  c.fillStyle="#294c35"; c.fillRect(0,0,48,48);
+  const oval=(x,y,rx,ry,color)=>{
+    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill();
+  };
+  // Matching half-crowns on shared edges avoid a repeated square outline.
+  const edges=[[24,0],[48,24],[24,48],[0,24]];
+  for(let i=0;i<4;i++){
+    if(!(mask&(1<<i))) continue;
+    const [x,y]=edges[i];
+    oval(x,y,13,13,"#244f36");
+    oval(x,y,10,10,"#397548");
+  }
+  const shift=variant-1.5;
+  const crowns=[[12+shift*2,13,12],[35,12+shift*2,13],[23-shift*2,34,15]];
+  for(const [x,y,r] of crowns){
+    oval(x,y+3,r,r*.85,"#193e2a");
+    oval(x,y,r,r*.85,"#306b42");
+    oval(x-3,y-3,r*.78,r*.66,"#478951");
+    oval(x-5,y-5,r*.43,r*.36,"#62a365");
+  }
+  // Draw matching edge caps last so their shared cross-section stays consistent.
+  for(let i=0;i<4;i++){
+    if(!(mask&(1<<i))) continue;
+    const [x,y]=edges[i];
+    oval(x,y,9,9,"#397548");
+    oval(x,y,5,5,"#478951");
+  }
+  return canvas;
+}
+
 export function createTileRenderer({ ctx }) {
   const naturalTiles = Object.fromEntries(["F", "C", "H"].map(tile => [tile, [0, 1, 2, 3].map(variant => createNaturalBoundaryCanvas(tile, variant))]));
   const wallTileCanvases = [0, 1, 2, 3].map(createWallTileCanvas);
@@ -539,9 +575,19 @@ export function createTileRenderer({ ctx }) {
   };
 
   const connectedRoads = new Map();
+  const connectedWoodland = new Map();
   function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null, naturalRoads = false) {
     const grassTheme = grassTileCanvases[mapType] ? mapType : "meadow";
 
+    if (tile === "F" && naturalRoads && neighbors) {
+      const mask=[neighbors.up,neighbors.right,neighbors.down,neighbors.left]
+        .reduce((bits,t,i)=>bits|(t==="F"?1<<i:0),0);
+      const variant=tileVariant(mapX,mapY,19,23,4);
+      const key=mask*4+variant;
+      if(!connectedWoodland.has(key)) connectedWoodland.set(key,createConnectedWoodlandCanvas(variant,mask));
+      ctx.drawImage(connectedWoodland.get(key),px,py);
+      return;
+    }
     if (Object.hasOwn(naturalTiles, tile)) {
       ctx.drawImage(naturalTiles[tile][tileVariant(mapX, mapY, 19, 23, 4)], px, py);
       return;
