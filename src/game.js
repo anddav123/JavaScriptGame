@@ -30,6 +30,7 @@ import { createSaveController } from "./save.js";
 import { createSpriteController } from "./sprites.js";
 import { createStartMenuController } from "./startMenu.js";
 import { createStoryController } from "./story.js";
+import { createDecorationRenderer } from "./environmentArtwork.js";
 import { createTileRenderer } from "./tiles.js";
 import { createWorldController } from "./world.js";
 import { createWorldObjectRenderer } from "./worldObjects.js";
@@ -37,6 +38,7 @@ import { getTypeColor } from "./types.js";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+const drawDecoration = createDecorationRenderer(ctx);
 const canvasFrame = document.getElementById("canvas-frame");
 const fullscreenToggle = document.getElementById("fullscreen-toggle");
 
@@ -910,6 +912,13 @@ function drawWorld() {
         }
       );
     }
+  }
+
+  // Ground decorations sit below objects, resources and characters.
+  for (const decoration of map.decorations ?? []) {
+    if (decoration.x < startCol || decoration.x >= endCol ||
+        decoration.y < startRow || decoration.y >= endRow) continue;
+    drawDecoration(decoration, worldToScreenX(decoration.x), worldToScreenY(decoration.y));
   }
 
   drawWorldObjects(map);
