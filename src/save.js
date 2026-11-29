@@ -451,8 +451,8 @@ export function createSaveController({
       : {};
     const nextPlayer = {
       ...gameState.player,
-      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : 1,
-      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : 1,
+      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : parsedSave.world.currentMapId === "sunmeadow" ? 5 : 1,
+      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : parsedSave.world.currentMapId === "sunmeadow" ? 5 : 1,
       facing,
       isSwimming: false,
       walkFrame: 0,
