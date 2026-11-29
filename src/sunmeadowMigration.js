@@ -1,5 +1,5 @@
 // Shared Sunmeadow revision migration. Missing revision means original 72x20 map.
-export function migrateSunmeadowSave(save, maps) {
+function migrateToRevision2(save, maps) {
   const world = save.world;
   const revision = world.sunmeadowRevision ?? 1;
   if (revision !== 1 && revision !== 2) throw new Error('Unsupported Sunmeadow map revision.');
@@ -49,4 +49,41 @@ export function migrateSunmeadowSave(save, maps) {
   // Old resource coordinates are obsolete; inventory is untouched.
   if(world.gathering)delete world.gathering.sunmeadow;
   world.sunmeadowRevision=2;
+}
+
+// Revision 3 separates the two sides of the continuous ridge.
+export function migrateSunmeadowSave(save, maps) {
+  const world = save.world;
+  if (world.sunmeadowRevision === 3) return;
+  migrateToRevision2(save, maps);
+  const original = maps.sunmeadow;
+  function convert(point) {
+    const {x,y} = point;
+    const row = original.terrain[y];
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !row || x < 0 || x >= row.length)
+      throw new Error('Invalid expanded Sunmeadow coordinates.');
+    const west = x < row.indexOf('C');
+    if (!west && x <= row.lastIndexOf('C')) throw new Error('Save position is inside Ember Ridge.');
+    point.x = x - (west ? 0 : 40);
+    return west ? 'sunmeadowWest' : 'sunmeadowEast';
+  }
+  if (world.camp?.mapId === 'sunmeadow') world.camp.mapId = convert(world.camp);
+  if (world.currentMapId === 'sunmeadow') {
+    world.currentMapId = convert(save.player);
+    delete save.player.position3D;
+  }
+  const old = world.gathering?.sunmeadow;
+  if (old) {
+    const pending = Array.isArray(old.pending) ? old.pending.filter(Number.isFinite).sort((a,b)=>a-b) : [];
+    for (const id of ['sunmeadowWest','sunmeadowEast']) {
+      const config = maps[id].gathering;
+      const offset = id === 'sunmeadowEast' ? 40 : 0;
+      const spots = (Array.isArray(old.spots) ? old.spots : []).filter(s => config.points.some(p=>p.x+offset===s?.x && p.y===s?.y) && config.resources.some(r=>r.id===s.id)).map(s=>({...s,x:s.x-offset})).slice(0,config.maxActive);
+      const timers = pending.splice(0,config.maxActive-spots.length);
+      while (timers.length+spots.length < config.maxActive) timers.push(0);
+      world.gathering[id] = {spots,pending:timers.sort((a,b)=>a-b)};
+    }
+    delete world.gathering.sunmeadow;
+  }
+  world.sunmeadowRevision = 3;
 }
