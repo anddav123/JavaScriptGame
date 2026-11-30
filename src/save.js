@@ -1,3 +1,4 @@
+import { recoverCampsite } from './campRecovery.js';
 import { migrateSunmeadowSave } from "./sunmeadowMigration.js";
 import {
   PLAYER_FACING_ROWS,
@@ -408,23 +409,7 @@ export function createSaveController({
     }
 
     migrateSunmeadowSave(parsedSave, worldMaps);
-    const parsedCamp = parsedSave.world?.camp;
-    const camp = parsedCamp && typeof parsedCamp === "object"
-      ? {
-          mapId: parsedCamp.mapId,
-          x: parsedCamp.x,
-          y: parsedCamp.y
-        }
-      : null;
-    if (camp) {
-      if (!isValidMapId(camp.mapId) || !Number.isInteger(camp.x) || !Number.isInteger(camp.y)) {
-        throw new Error("Save data includes an invalid campsite.");
-      }
-      const campMap = worldMaps[camp.mapId];
-      if (camp.y < 0 || camp.y >= campMap.terrain.length || camp.x < 0 || camp.x >= campMap.terrain[0].length || campMap.terrain[camp.y][camp.x] !== "G") {
-        throw new Error("Save data includes an invalid campsite location.");
-      }
-    }
+    const camp = recoverCampsite(parsedSave.world?.camp, worldMaps, { ...parsedSave.player, mapId: parsedSave.world.currentMapId });
 
     if (!Array.isArray(parsedSave.player?.party) || parsedSave.player.party.length === 0) {
       throw new Error("Save data must include at least one party member.");
