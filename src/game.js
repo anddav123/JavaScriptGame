@@ -30,6 +30,7 @@ import { createSaveController } from "./save.js";
 import { createSpriteController } from "./sprites.js";
 import { createStartMenuController } from "./startMenu.js";
 import { createStoryController } from "./story.js";
+import { createDecorationRenderer } from "./environmentArtwork.js";
 import { createTileRenderer } from "./tiles.js";
 import { createWorldController } from "./world.js";
 import { createWorldObjectRenderer } from "./worldObjects.js";
@@ -37,6 +38,7 @@ import { getTypeColor } from "./types.js";
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+const drawDecoration = createDecorationRenderer(ctx);
 const canvasFrame = document.getElementById("canvas-frame");
 const fullscreenToggle = document.getElementById("fullscreen-toggle");
 
@@ -92,14 +94,14 @@ const gameState = {
     pendingCreature: null
   },
   world: {
-    currentMapId: "sunmeadow",
+    currentMapId: "sunmeadowWest",
     camp: null,
-    start: { mapId: "sunmeadow", x: 1, y: 1 }
+    start: { mapId: "sunmeadowWest", x: 5, y: 5 }
   },
   swimPrompt: null,
   player: {
-    x: 1,
-    y: 1,
+    x: 5,
+    y: 5,
     facing: "down",
     isSwimming: false,
     walkFrame: 0,
@@ -907,9 +909,43 @@ function drawWorld() {
           down: tileAt(x, y + 1),
           left: tileAt(x - 1, y),
           right: tileAt(x + 1, y)
-        }
+        },
+        ["sunmeadowWest", "sunmeadowEast", "brookbend"].includes(gameState.world.currentMapId),
+        ["sunmeadowWest", "sunmeadowEast"].includes(gameState.world.currentMapId)
       );
     }
+  }
+
+  // Paving is a visual overlay on the existing walkable road tiles.
+  const square = map.villageSquare;
+  if (square) {
+    ctx.save();
+    for (let y=Math.max(startRow,square.y);y<Math.min(endRow,square.y+square.height);y++) {
+      for (let x=Math.max(startCol,square.x);x<Math.min(endCol,square.x+square.width);x++) {
+        const px=worldToScreenX(x),py=worldToScreenY(y),s=TILE_SIZE;
+        const edge=[x===square.x,y===square.y,x===square.x+square.width-1,y===square.y+square.height-1];
+        const l=edge[0]?3:0,t=edge[1]?3:0,r=edge[2]?3:0,b=edge[3]?3:0;
+        ctx.fillStyle="#b5a58b";ctx.fillRect(px+l,py+t,s-l-r,s-t-b);
+        for(let row=0;row<2;row++){
+          const yy=row*s/2, split=s*(.40+((x*3+y+row)%4)*.06);
+          for(const [a,z] of [[0,split],[split,s]]){
+            const left=Math.max(a+1,l),right=Math.min(z-1,s-r),top=Math.max(yy+1,t),bottom=Math.min(yy+s/2-1,s-b);
+            ctx.fillStyle=["#c9bda4","#d3c7ae","#c4b79e","#cfc2a8"][(x*7+y*11+row+(a?2:0))%4];
+            ctx.beginPath();ctx.moveTo(px+left+2,py+top);ctx.lineTo(px+right-2,py+top);
+            ctx.lineTo(px+right,py+top+2);ctx.lineTo(px+right,py+bottom-2);ctx.lineTo(px+right-2,py+bottom);
+            ctx.lineTo(px+left+2,py+bottom);ctx.lineTo(px+left,py+bottom-2);ctx.lineTo(px+left,py+top+2);ctx.closePath();ctx.fill();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Ground decorations sit below objects, resources and characters.
+  for (const decoration of map.decorations ?? []) {
+    if (decoration.x < startCol || decoration.x >= endCol ||
+        decoration.y < startRow || decoration.y >= endRow) continue;
+    drawDecoration(decoration, worldToScreenX(decoration.x), worldToScreenY(decoration.y));
   }
 
   drawWorldObjects(map);

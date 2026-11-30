@@ -375,6 +375,68 @@ function createRoadTileCanvas(variant) {
   return roadCanvas;
 }
 
+// Connected dirt roads, inset only where adjacent to grass.
+function createConnectedRoadCanvas(variant, mask, grassCanvas) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = TILE_SIZE;
+  const c = canvas.getContext("2d");
+  c.drawImage(grassCanvas, 0, 0);
+  const s = TILE_SIZE, inset = s * .13, radius = s * .20;
+  const t = mask & 1 ? inset : 0, r = mask & 2 ? s-inset : s;
+  const b = mask & 4 ? s-inset : s, l = mask & 8 ? inset : 0;
+  const tl = (mask & 9) === 9 ? radius : 0, tr = (mask & 3) === 3 ? radius : 0;
+  const br = (mask & 6) === 6 ? radius : 0, bl = (mask & 12) === 12 ? radius : 0;
+  // Keep edge endpoints fixed so adjacent road tiles join at the same width.
+  const edge = (x0,y0,x1,y1,nx,ny,exposed,side) => {
+    if (!exposed) { c.lineTo(x1,y1); return; }
+    const wave = s * (.035 + .012 * ((variant + side) % 3));
+    const sign = (variant + side) % 2 ? -1 : 1;
+    const dx=x1-x0, dy=y1-y0;
+    c.bezierCurveTo(x0+dx*.18,y0+dy*.18,
+      x0+dx*.32+nx*wave*sign,y0+dy*.32+ny*wave*sign,
+      x0+dx*.5,y0+dy*.5);
+    c.bezierCurveTo(x0+dx*.68-nx*wave*sign,y0+dy*.68-ny*wave*sign,
+      x0+dx*.82,y0+dy*.82,x1,y1);
+  };
+  c.beginPath(); c.moveTo(l+tl,t);
+  edge(l+tl,t,r-tr,t,0,1,mask&1,0);
+  c.quadraticCurveTo(r,t,r,t+tr);
+  edge(r,t+tr,r,b-br,-1,0,mask&2,1);
+  c.quadraticCurveTo(r,b,r-br,b);
+  edge(r-br,b,l+bl,b,0,-1,mask&4,2);
+  c.quadraticCurveTo(l,b,l,b-bl);
+  edge(l,b-bl,l,t+tl,1,0,mask&8,3);
+  c.quadraticCurveTo(l,t,l+tl,t); c.closePath();
+  // Stroke beneath the dirt fill: only the outer half remains visible.
+  // Clip to grass-facing strips so no border is drawn across road joins.
+  if (mask) {
+    c.save(); c.beginPath();
+    const band = s * .32;
+    if (mask&1) c.rect(0,0,s,band);
+    if (mask&2) c.rect(s-band,0,band,s);
+    if (mask&4) c.rect(0,s-band,s,band);
+    if (mask&8) c.rect(0,0,band,s);
+    c.clip();
+    // Rebuild the road outline after the strip clipping path.
+    c.beginPath(); c.moveTo(l+tl,t);
+    edge(l+tl,t,r-tr,t,0,1,mask&1,0); c.quadraticCurveTo(r,t,r,t+tr);
+    edge(r,t+tr,r,b-br,-1,0,mask&2,1); c.quadraticCurveTo(r,b,r-br,b);
+    edge(r-br,b,l+bl,b,0,-1,mask&4,2); c.quadraticCurveTo(l,b,l,b-bl);
+    edge(l,b-bl,l,t+tl,1,0,mask&8,3); c.quadraticCurveTo(l,t,l+tl,t); c.closePath();
+    c.lineJoin="round";
+    c.strokeStyle="rgba(180,159,99,0.24)"; c.lineWidth=s*.12; c.stroke();
+    c.strokeStyle="rgba(195,164,110,0.48)"; c.lineWidth=s*.055; c.stroke();
+    c.restore();
+  }
+  c.fillStyle="#e8c096"; c.fill(); c.save(); c.clip();
+  for (let i=0;i<13;i++) {
+    c.fillStyle=i%3===0?"rgba(255,240,206,0.32)":"rgba(97,70,45,0.12)";
+    c.fillRect(((i*17+variant*11+5)%47)*s/48,((i*29+variant*7+9)%47)*s/48,(2+i%4)*s/48,s/48);
+  }
+  c.restore();
+  return canvas;
+}
+
 function createWaterTileCanvas(variant) {
   const waterCanvas = document.createElement("canvas");
   waterCanvas.width = TILE_SIZE;
@@ -462,6 +524,73 @@ function createNaturalBoundaryCanvas(tile, variant) {
   return canvas;
 }
 
+// Shared edge crowns meet at fixed positions; interior crowns vary by tile.
+function createConnectedWoodlandCanvas(variant, mask, fringeMask) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = TILE_SIZE;
+  const c = canvas.getContext("2d");
+  c.scale(TILE_SIZE/48,TILE_SIZE/48);
+  c.fillStyle="#294c35"; c.fillRect(0,0,48,48);
+  const oval=(x,y,rx,ry,color)=>{
+    c.fillStyle=color; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill();
+  };
+  // Matching half-crowns on shared edges avoid a repeated square outline.
+  const edges=[[24,0],[48,24],[24,48],[0,24]];
+  for(let i=0;i<4;i++){
+    if(!(mask&(1<<i))) continue;
+    const [x,y]=edges[i];
+    oval(x,y,13,13,"#244f36");
+    oval(x,y,10,10,"#397548");
+  }
+  const shift=variant-1.5;
+  const crowns=[[12+shift*2,13,12],[35,12+shift*2,13],[23-shift*2,34,15]];
+  for(const [x,y,r] of crowns){
+    oval(x,y+3,r,r*.85,"#193e2a");
+    oval(x,y,r,r*.85,"#306b42");
+    oval(x-3,y-3,r*.78,r*.66,"#478951");
+    oval(x-5,y-5,r*.43,r*.36,"#62a365");
+  }
+  // Low shrubs remain inside the blocked woodland footprint.
+  for(let side=0;side<4;side++){
+    if(!(fringeMask&(1<<side))) continue;
+    c.save(); c.translate(24,24); c.rotate(side*Math.PI/2); c.translate(-24,-24);
+    for(let i=0;i<4;i++){
+      const x=6+i*12, y=3+(i*3+variant*2)%5;
+      oval(x,y+2,7,5,"#244f36");
+      oval(x,y,6,4,"#397548");
+      oval(x-2,y-1,3,2,"#61934f");
+    }
+    c.restore();
+  }
+  // Draw matching edge caps last so their shared cross-section stays consistent.
+  for(let i=0;i<4;i++){
+    if(!(mask&(1<<i))) continue;
+    const [x,y]=edges[i];
+    oval(x,y,9,9,"#397548");
+    oval(x,y,5,5,"#478951");
+  }
+  return canvas;
+}
+
+// Soft shade only on walkable ground; no new objects or collision.
+function createWoodlandGroundShade(mask) {
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=TILE_SIZE;
+  const c=canvas.getContext("2d"), s=TILE_SIZE;
+  for(let side=0;side<4;side++){
+    if(!(mask&(1<<side))) continue;
+    c.save(); c.translate(s/2,s/2); c.rotate(side*Math.PI/2); c.translate(-s/2,-s/2);
+    const depth=s*.28;
+    const gradient=c.createLinearGradient(0,0,0,depth);
+    gradient.addColorStop(0,"rgba(35,74,43,0.26)");
+    gradient.addColorStop(.45,"rgba(52,91,45,0.13)");
+    gradient.addColorStop(1,"rgba(52,91,45,0)");
+    c.fillStyle=gradient; c.fillRect(0,0,s,depth);
+    c.restore();
+  }
+  return canvas;
+}
+
 export function createTileRenderer({ ctx }) {
   const naturalTiles = Object.fromEntries(["F", "C", "H"].map(tile => [tile, [0, 1, 2, 3].map(variant => createNaturalBoundaryCanvas(tile, variant))]));
   const wallTileCanvases = [0, 1, 2, 3].map(createWallTileCanvas);
@@ -476,9 +605,30 @@ export function createTileRenderer({ ctx }) {
     cave: [0, 1, 2, 3].map((variant) => createGrassTileCanvas(variant, true, "cave"))
   };
 
-  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null) {
+  const connectedRoads = new Map();
+  const connectedWoodland = new Map();
+  const woodlandShades = new Map();
+  const neighborMask = (neighbors, predicate) => [neighbors.up,neighbors.right,neighbors.down,neighbors.left].reduce((bits,t,i)=>bits|(predicate(t)?1<<i:0),0);
+  function drawWoodlandShade(px,py,neighbors,enabled) {
+    if(!enabled || !neighbors) return;
+    const mask=neighborMask(neighbors,t=>t==='F');
+    if(!mask) return;
+    if(!woodlandShades.has(mask)) woodlandShades.set(mask,createWoodlandGroundShade(mask));
+    ctx.drawImage(woodlandShades.get(mask),px,py);
+  }
+  function drawMapTile(tile, px, py, mapX = 0, mapY = 0, mapType = "meadow", neighbors = null, naturalRoads = false, naturalWoodland = naturalRoads) {
     const grassTheme = grassTileCanvases[mapType] ? mapType : "meadow";
 
+    if (tile === "F" && naturalWoodland && neighbors) {
+      const mask=[neighbors.up,neighbors.right,neighbors.down,neighbors.left]
+        .reduce((bits,t,i)=>bits|(t==="F"?1<<i:0),0);
+      const variant=tileVariant(mapX,mapY,19,23,4);
+      const fringeMask=neighborMask(neighbors,t=>t==='G'||t==='T');
+      const key=(mask*16+fringeMask)*4+variant;
+      if(!connectedWoodland.has(key)) connectedWoodland.set(key,createConnectedWoodlandCanvas(variant,mask,fringeMask));
+      ctx.drawImage(connectedWoodland.get(key),px,py);
+      return;
+    }
     if (Object.hasOwn(naturalTiles, tile)) {
       ctx.drawImage(naturalTiles[tile][tileVariant(mapX, mapY, 19, 23, 4)], px, py);
       return;
@@ -498,7 +648,17 @@ export function createTileRenderer({ ctx }) {
 
     if (tile === "R") {
       const roadVariant = tileVariant(mapX, mapY, 17, 31, roadTileCanvases.length);
-      ctx.drawImage(roadTileCanvases[roadVariant], px, py);
+      if (naturalRoads && neighbors) {
+        const mask = [neighbors.up, neighbors.right, neighbors.down, neighbors.left]
+          .reduce((bits, t, i) => bits | (t === "G" || t === "T" ? 1 << i : 0), 0);
+        const grassVariant = tileVariant(mapX, mapY, 11, 37, 4);
+        const key = mask * 16 + roadVariant * 4 + grassVariant;
+        if (!connectedRoads.has(key)) connectedRoads.set(key,
+          createConnectedRoadCanvas(roadVariant, mask, grassTileCanvases.meadow[grassVariant]));
+        ctx.drawImage(connectedRoads.get(key), px, py);
+      } else {
+        ctx.drawImage(roadTileCanvases[roadVariant], px, py);
+      }
       return;
     }
 
@@ -506,6 +666,7 @@ export function createTileRenderer({ ctx }) {
       const tallGrassTiles = tallGrassTileCanvases[grassTheme];
       const tallGrassVariant = tileVariant(mapX, mapY, 13, 29, tallGrassTiles.length);
       ctx.drawImage(tallGrassTiles[tallGrassVariant], px, py);
+      drawWoodlandShade(px,py,neighbors,naturalWoodland);
       return;
     }
 
@@ -520,6 +681,7 @@ export function createTileRenderer({ ctx }) {
     const grassTiles = grassTileCanvases[grassTheme];
     const grassVariant = tileVariant(mapX, mapY, 11, 37, grassTiles.length);
     ctx.drawImage(grassTiles[grassVariant], px, py);
+    if(tile==='G') drawWoodlandShade(px,py,neighbors,naturalWoodland);
   }
 
   function drawWaterBankEdges(px, py, mapX, mapY, neighbors) {

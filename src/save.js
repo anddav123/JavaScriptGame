@@ -1,3 +1,5 @@
+import { recoverCampsite } from './campRecovery.js';
+import { migrateSunmeadowSave } from "./sunmeadowMigration.js";
 import {
   PLAYER_FACING_ROWS,
   PLAYER_CAMP_MAX_CREATURES,
@@ -308,6 +310,7 @@ export function createSaveController({
       saveVersion: SAVE_VERSION,
       world: {
         currentMapId: gameState.world.currentMapId,
+        sunmeadowRevision: 3,
         camp: gameState.world.camp ? { ...gameState.world.camp } : null
       },
       player: {
@@ -405,23 +408,8 @@ export function createSaveController({
       throw new Error("Save data references an unknown map.");
     }
 
-    const parsedCamp = parsedSave.world?.camp;
-    const camp = parsedCamp && typeof parsedCamp === "object"
-      ? {
-          mapId: parsedCamp.mapId,
-          x: parsedCamp.x,
-          y: parsedCamp.y
-        }
-      : null;
-    if (camp) {
-      if (!isValidMapId(camp.mapId) || !Number.isInteger(camp.x) || !Number.isInteger(camp.y)) {
-        throw new Error("Save data includes an invalid campsite.");
-      }
-      const campMap = worldMaps[camp.mapId];
-      if (camp.y < 0 || camp.y >= campMap.terrain.length || camp.x < 0 || camp.x >= campMap.terrain[0].length || campMap.terrain[camp.y][camp.x] !== "G") {
-        throw new Error("Save data includes an invalid campsite location.");
-      }
-    }
+    migrateSunmeadowSave(parsedSave, worldMaps);
+    const camp = recoverCampsite(parsedSave.world?.camp, worldMaps, { ...parsedSave.player, mapId: parsedSave.world.currentMapId });
 
     if (!Array.isArray(parsedSave.player?.party) || parsedSave.player.party.length === 0) {
       throw new Error("Save data must include at least one party member.");
@@ -451,8 +439,8 @@ export function createSaveController({
       : {};
     const nextPlayer = {
       ...gameState.player,
-      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : 1,
-      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : 1,
+      x: Number.isInteger(parsedSave.player.x) ? parsedSave.player.x : parsedSave.world.currentMapId === "sunmeadowWest" ? 5 : 1,
+      y: Number.isInteger(parsedSave.player.y) ? parsedSave.player.y : parsedSave.world.currentMapId === "sunmeadowWest" ? 5 : 1,
       facing,
       isSwimming: false,
       walkFrame: 0,
@@ -484,6 +472,22 @@ export function createSaveController({
     gameState.world.currentMapId = parsedSave.world.currentMapId;
     gameState.world.camp = camp;
     gameState.player = nextPlayer;
+    // Older New Town saves may occupy a newly added furnishing.
+    const furniture = currentMap().furniture ?? [];
+    const occupied = (x,y) => furniture.some(p => x >= p.x && y >= p.y &&
+      x < p.x + (p.width || 1) && y < p.y + (p.height || 1));
+    if (gameState.world.currentMapId === "sunmeadowEast" && occupied(nextPlayer.x,nextPlayer.y)) {
+      const candidates = [];
+      for (let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++) {
+        if(dx || dy) candidates.push({x:nextPlayer.x+dx,y:nextPlayer.y+dy,d:dx*dx+dy*dy});
+      }
+      candidates.sort((a,b)=>a.d-b.d);
+      const safe = candidates.find(p => ["G","R","T"].includes(currentMap().terrain[p.y]?.[p.x]) &&
+        !(currentMap().triggers ?? []).some(t=>t.x===p.x&&t.y===p.y) &&
+        !(camp?.mapId===gameState.world.currentMapId && camp.x===p.x && camp.y===p.y) &&
+        isWalkable(p.x,p.y));
+      if(safe){nextPlayer.x=safe.x;nextPlayer.y=safe.y;}
+    }
     if (!isWalkable(nextPlayer.x, nextPlayer.y)) {
       gameState.world.currentMapId = previousMapId;
       gameState.world.camp = previousCamp;

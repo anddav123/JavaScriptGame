@@ -118,6 +118,54 @@ export function createWorldObjectRenderer({
     ctx.ellipse(px + width / 2, py + height - 7, Math.max(14, width / 2 - 7), 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (furniture.type === "planter") {
+      drawRoundedRect(px+5,py+17,width-10,23,3,"#a17b52","#6e5035");
+      drawRoundedRect(px+8,py+12,width-16,19,3,"#66543c","#c09a68");
+      for(let i=0;i<5;i++){
+        const x=px+12+i*6,y=py+19+(i%2)*5;
+        ctx.fillStyle="#52874c";ctx.beginPath();ctx.ellipse(x,y+3,5,4,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=["#f5d45e","#e7b1dd","#fff4cf"][i%3];ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
+      }
+      return;
+    }
+    if (furniture.type === "noticeboard") {
+      for(const x of [px+9,px+width-14])drawRoundedRect(x,py+12,5,31,1,"#79583b");
+      drawRoundedRect(px+4,py+5,width-8,28,3,"#936d43","#60442e");
+      for(const [x,y] of [[10,11],[25,14]]){ctx.fillStyle="#f0dfb9";ctx.fillRect(px+x,py+y,11,13);ctx.fillStyle="#a48d6d";for(let i=0;i<3;i++)ctx.fillRect(px+x+2,py+y+3+i*3,7,1);}
+      return;
+    }
+    if (furniture.type === "crate") {
+      drawRoundedRect(px+5,py+17,23,24,2,"#a77b4b","#63462e");
+      drawRoundedRect(px+22,py+7,21,23,2,"#b58a58","#63462e");
+      ctx.strokeStyle="#765237";ctx.lineWidth=3;
+      for(const [x,y] of [[5,17],[22,7]]){ctx.beginPath();ctx.moveTo(px+x+3,py+y+3);ctx.lineTo(px+x+18,py+y+19);ctx.stroke();}
+      return;
+    }
+    if (furniture.type === "barrel") {
+      drawRoundedRect(px+10,py+10,28,32,9,"#a77b4b","#63462e");
+      for(const y of [19,33])drawRoundedRect(px+10,py+y,28,4,1,"#68665d");
+      ctx.fillStyle="#bd9865";ctx.beginPath();ctx.ellipse(px+24,py+12,13,6,0,0,Math.PI*2);ctx.fill();
+      return;
+    }
+    if (furniture.type === "well") {
+      const x=px+width/2,y=py+height/2;
+      for(const [dy,rx,ry,color] of [[6,20,17,"#68695f"],[0,20,17,"#a8a79a"],[0,14,11,"#4e777e"],[-2,11,7,"#79a9b2"]]){
+        ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y+dy,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.strokeStyle="#77796e";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(x,y+4,19,16,0,0,Math.PI);ctx.stroke();
+      ctx.strokeStyle="#b8dce0";ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(x-2,y-2,7,3,0,Math.PI*.15,Math.PI*.85);ctx.stroke();
+      ctx.strokeStyle="#77796e";ctx.lineWidth=1.5;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+14*Math.cos(a),y+11*Math.sin(a));ctx.lineTo(x+20*Math.cos(a),y+17*Math.sin(a));ctx.stroke();}
+      return;
+    }
+    if (furniture.type === "bench") {
+      drawRoundedRect(px+7,py+10,width-14,8,2,"#765237","#503a28");
+      drawRoundedRect(px+7,py+20,width-14,13,2,"#b38a55","#765237");
+      for(const x of [px+10,px+width-14])drawRoundedRect(x,py+30,4,8,1,"#63462e");
+      return;
+    }
     if (furniture.type === "bed") {
       drawRoundedRect(px + 5, py + 6, width - 10, height - 13, 7, "#7a5434", "#4e2d1f");
       drawRoundedRect(px + 10, py + 10, width - 20, 17, 6, "#fff1cd", "#c8a46a");
@@ -332,7 +380,87 @@ export function createWorldObjectRenderer({
     drawRoundedRect(px + 9, py + 24, width - 18, height - 30, 8, "#3fa761", "#2f8f55");
   }
 
-  function drawBuilding(building) {
+  const townStyles = {
+    "New Town Shop": ["#f0dfbd","#a94e39","#74382c","tile","#714d35","Shop"],
+    "Sunmeadow Field Station": ["#e5dfc5","#587c59","#354f3d","tile","#5b4936","Ranger"],
+    "New Town Cottage": ["#eee0c4","#c4a35e","#92713e","thatch","#6c5941",""],
+    "Supply Shed": ["#a87b50","#817052","#514638","wood","#63462e",""],
+    "East Gatehouse": ["#e2d3b4","#a34d3e","#69382e","tile","#624632","Gate"]
+  };
+  const townArtwork = new Map();
+  function drawTownBuilding(building, px, py, width, height) {
+    const style=townStyles[building.name];
+    const doorOffset=building.door.x-building.x;
+    const doorRow=building.door.y-building.y;
+    const key=[building.name,width,height,doorOffset,doorRow].join(":");
+    if(!townArtwork.has(key)){
+      const image=document.createElement("canvas");
+      image.width=width; image.height=height;
+      const c=image.getContext("2d");
+      const [wall,roof,dark,material,trim,sign]=style;
+      const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+      const line=(x,y,X,Y,color,w=2)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();};
+      const base=height-5, eave=Math.round(height*.45), dx=doorOffset*TILE_SIZE+11, dy=doorRow*TILE_SIZE+6;
+      rect(8,base-3,width-12,8,"rgba(40,35,24,.22)");
+      rect(7,eave-4,width-14,base-eave+4,trim);
+      rect(11,eave,width-22,base-eave-4,wall);
+      if(material==="wood"){
+        for(let x=14;x<width-10;x+=11)line(x,eave,x,base-4,"#805b3e",1);
+      }else{
+        rect(11,base-14,width-22,10,"#8d8b7e");
+        for(let x=12;x<width-12;x+=15)line(x,base-14,x,base-4,"#686b62",1);
+      }
+      for(const x of [9,width-14])rect(x,eave,5,base-eave,trim);
+      rect(9,eave,width-18,5,trim);
+      // Broad pitched roof with ridge and distinct surface treatments.
+      rect(3,5,width-6,eave-2,dark);
+      rect(6,8,width-12,eave-9,roof);
+      rect(6,8,width-12,5,dark);
+      if(material==="tile"){
+        for(let y=17;y<eave-3;y+=9){
+          line(7,y,width-7,y,dark,1.5);
+          for(let x=10+(Math.floor(y/9)%2)*8;x<width-9;x+=16)line(x,y-7,x,y,dark,1);
+        }
+      }else if(material==="thatch"){
+        for(let x=9;x<width-8;x+=4)line(x,14,x+2,eave-3,x%3===0?"#e1c47e":"#a98848",1.5);
+      }else{
+        for(let x=12;x<width-8;x+=12)line(x,13,x,eave-3,dark,1.5);
+      }
+      rect(3,eave-3,width-6,5,dark);
+      // Windows stay clear of the actual doorway.
+      for(const x of [22,width-46]){
+        if(x+24>dx-4&&x<dx+30)continue;
+        const y=eave+12;
+        rect(x-3,y-3,30,27,trim);
+        rect(x,y,24,21,material==="wood"?"#62513e":"#9fc6cb");
+        line(x+12,y,x+12,y+21,trim);line(x,y+10,x+24,y+10,trim);
+        if(building.name==="New Town Cottage"){
+          rect(x-9,y,5,21,"#68805a");rect(x+28,y,5,21,"#68805a");
+        }
+      }
+      rect(dx-3,dy-3,32,45,trim);
+      rect(dx,dy,26,42,building.name==="Sunmeadow Field Station"?"#496b4c":"#805537");
+      line(dx+13,dy+3,dx+13,dy+39,trim);
+      rect(dx+19,dy+23,3,4,"#e4bd69");
+      if(sign){
+        c.font="bold 11px sans-serif";c.textAlign="center";c.textBaseline="middle";
+        const sw=Math.max(40,c.measureText(sign).width+16);
+        rect(width/2-sw/2,eave+2,sw,15,trim);
+        rect(width/2-sw/2+2,eave+4,sw-4,11,"#f1dfb6");
+        c.fillStyle=trim;c.fillText(sign,width/2,eave+9);
+      }
+      if(building.name==="New Town Cottage"){
+        rect(width-31,7,17,22,"#8a7969");rect(width-33,5,21,5,"#625b51");
+      }
+      if(building.name==="East Gatehouse"){
+        for(const x of [7,width-20])rect(x,eave+5,13,base-eave-5,"#929184");
+      }
+      townArtwork.set(key,image);
+    }
+    ctx.drawImage(townArtwork.get(key),px,py);
+  }
+
+  function drawBuilding(building, distinctive = false) {
     const px = worldToScreenX(building.x);
     const py = worldToScreenY(building.y);
     const width = building.width * TILE_SIZE;
@@ -345,6 +473,10 @@ export function createWorldObjectRenderer({
     const roofTrimColor = building.roofTrimColor || "#6d2d24";
 
     if (isOffscreen(px, py, width, height)) return;
+    if(distinctive && Object.hasOwn(townStyles,building.name) && building.door){
+      drawTownBuilding(building,px,py,width,height);
+      return;
+    }
 
     drawRoundedRect(px + 10, py + height - 10, width - 20, 8, 0, "rgba(45, 27, 20, 0.22)");
     drawRoundedRect(px + 6, py + 22, width - 12, height - 28, 0, wallColor, trimColor);
@@ -452,7 +584,7 @@ export function createWorldObjectRenderer({
     }
 
     for (const building of map.buildings || []) {
-      drawBuilding(building);
+      drawBuilding(building, map.name === "New Town" && map.revision === 3);
     }
 
     for (const furniture of map.furniture || []) {
