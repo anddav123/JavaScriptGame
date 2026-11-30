@@ -918,12 +918,16 @@ function drawWorld() {
 
   // Paving is a visual overlay on the existing walkable road tiles.
   const square = map.villageSquare;
-  if (square) {
+  if (square || map.plazaRows) {
+    const rows = map.plazaRows ?? Array.from({length:square.height},(_,i)=>[square.y+i,square.x,square.x+square.width-1]);
+    const paved = (x,y) => map.terrain[y]?.[x] === "R" && rows.some(([row,a,b])=>row===y && x>=a && x<=b);
     ctx.save();
-    for (let y=Math.max(startRow,square.y);y<Math.min(endRow,square.y+square.height);y++) {
-      for (let x=Math.max(startCol,square.x);x<Math.min(endCol,square.x+square.width);x++) {
+    for (const [y,first,last] of rows) {
+      if (y<startRow || y>=endRow) continue;
+      for (let x=Math.max(startCol,first);x<Math.min(endCol,last+1);x++) {
+        if (!paved(x,y)) continue;
         const px=worldToScreenX(x),py=worldToScreenY(y),s=TILE_SIZE;
-        const edge=[x===square.x,y===square.y,x===square.x+square.width-1,y===square.y+square.height-1];
+        const edge=[!paved(x-1,y),!paved(x,y-1),!paved(x+1,y),!paved(x,y+1)];
         const l=edge[0]?3:0,t=edge[1]?3:0,r=edge[2]?3:0,b=edge[3]?3:0;
         ctx.fillStyle="#b5a58b";ctx.fillRect(px+l,py+t,s-l-r,s-t-b);
         for(let row=0;row<2;row++){
