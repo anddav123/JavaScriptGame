@@ -947,6 +947,7 @@ export const worldMaps = {
     };
     if (east) {
       worldMaps[mapId].villageSquare = { x: 32, y: 31, width: 7, height: 4 };
+      worldMaps[mapId].plazaRows = [[29,29,32],[29,39,42],[30,26,42],[31,26,42],[32,29,42],[33,29,42],[34,29,42],[35,29,42],[36,29,42],[37,29,42],[38,29,36]];
       worldMaps[mapId].furniture = [
         { x: 33, y: 31, width: 1, height: 1, type: "planter", name: "Flower Planter", text: "Colourful flowers brighten the square." },
         { x: 37, y: 31, width: 1, height: 1, type: "planter", name: "Flower Planter", text: "Colourful flowers brighten the square." },
